@@ -1,0 +1,355 @@
+// CodeSprint Labs LMS — database schema
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Users ─────────────────────────
+
+enum Role {
+  STUDENT
+  FACULTY
+  INSTRUCTOR
+  COORDINATOR // college TPO / HOD: sees reports for their own college's learners
+  ADMIN
+}
+
+/// A partner college / university. Learners pick it at sign-up; coordinators see its reports.
+model College {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  city      String?
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  institution  String? // display name (copied from College, or typed if not listed)
+  phone        String?
+  createdAt    DateTime @default(now())
+
+  collegeId String?
+  college   College? @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+
+  enrollments      Enrollment[]
+  progress         LessonProgress[]
+  attempts         QuizAttempt[]
+  certificates     Certificate[]
+  teachingPrograms Program[]        @relation("ProgramInstructor")
+  attendance       Attendance[]
+  hostedGames      LiveGame[]       @relation("LiveHost")
+  livePlayers      LivePlayer[]
+}
+
+// ───────────────────────── Programs ─────────────────────────
+
+enum ProgramType {
+  WORKSHOP
+  FDP
+  COURSE
+}
+
+enum Audience {
+  STUDENTS
+  FACULTY
+  ALL
+}
+
+enum DeliveryMode {
+  ONLINE
+  OFFLINE
+  HYBRID
+  SELF_PACED
+}
+
+enum EnrollMode {
+  OPEN // anyone signed in can join
+  CODE // needs an access code (e.g. shared with a college batch)
+  APPROVAL // request, then an admin/instructor approves
+}
+
+model Program {
+  id                 String       @id @default(cuid())
+  slug               String       @unique
+  title              String
+  tagline            String?
+  description        String       @default("")
+  type               ProgramType  @default(WORKSHOP)
+  audience           Audience     @default(ALL)
+  mode               DeliveryMode @default(ONLINE)
+  level              String? // Beginner / Intermediate / Advanced
+  durationText       String? // e.g. "5 days · 2 hrs/day"
+  startDate          DateTime?
+  endDate            DateTime?
+  enrollMode         EnrollMode   @default(OPEN)
+  accessCode         String?
+  published          Boolean      @default(false)
+  certificateEnabled Boolean      @default(true)
+  minAttendance      Int          @default(0) // % of class sessions needed for the certificate (0 = not required)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  instructorId String?
+  instructor   User?   @relation("ProgramInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+
+  modules      Module[]
+  quizzes      Quiz[]
+  enrollments  Enrollment[]
+  certificates Certificate[]
+  sessions     ClassSession[]
+}
+
+model Module {
+  id        String   @id @default(cuid())
+  title     String
+  order     Int      @default(0)
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+}
+
+enum LessonType {
+  VIDEO // YouTube / Vimeo / mp4 URL
+  PDF // PDF / slides URL (Drive, etc.)
+  LINK // external resource
+  TEXT // notes written in the LMS
+  CODE // in-browser coding challenge with auto-checked tests
+}
+
+model Lesson {
+  id          String     @id @default(cuid())
+  title       String
+  order       Int        @default(0)
+  type        LessonType @default(TEXT)
+  url         String?
+  body        String     @default("")
+  durationMin Int?
+  /// CODE lessons: "javascript" | "python"
+  language    String?
+  starterCode String     @default("")
+  /// CODE lessons: one test per line (JS: expect(a).toBe(b) · Python: assert expr)
+  tests       String     @default("")
+  moduleId    String
+  module      Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  progress LessonProgress[]
+}
+
+// ───────────────────────── Quizzes ─────────────────────────
+
+enum QuestionType {
+  SINGLE // one correct option
+  MULTIPLE // several correct options (all must be picked)
+  TRUE_FALSE
+}
+
+model Quiz {
+  id           String   @id @default(cuid())
+  title        String
+  description  String   @default("")
+  timeLimitMin Int? // null = untimed
+  maxAttempts  Int      @default(1) // 0 = unlimited
+  passPercent  Int      @default(50)
+  shuffle      Boolean  @default(true)
+  showAnswers  Boolean  @default(true) // reveal correct answers after submitting
+  published    Boolean  @default(false)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  programId String
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  questions Question[]
+  attempts  QuizAttempt[]
+  liveGames LiveGame[]
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  text        String
+  type        QuestionType @default(SINGLE)
+  points      Int          @default(1)
+  explanation String?
+  order       Int          @default(0)
+  quizId      String
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options     Option[]
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  text       String
+  isCorrect  Boolean  @default(false)
+  order      Int      @default(0)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id            String    @id @default(cuid())
+  startedAt     DateTime  @default(now())
+  deadline      DateTime? // startedAt + time limit
+  submittedAt   DateTime?
+  score         Int       @default(0)
+  maxScore      Int       @default(0)
+  percent       Int       @default(0)
+  passed        Boolean   @default(false)
+  /// { [questionId]: optionId[] }
+  answers       Json      @default("{}")
+  /// question order shown to this learner
+  questionOrder Json      @default("[]")
+
+  quizId String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([quizId, userId])
+}
+
+// ───────────────────────── Enrollment & progress ─────────────────────────
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  COMPLETED
+}
+
+model Enrollment {
+  id          String           @id @default(cuid())
+  status      EnrollmentStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now())
+  completedAt DateTime?
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId String
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, programId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  completedAt DateTime @default(now())
+  /// last passing solution for CODE lessons
+  code        String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model Certificate {
+  id        String   @id @default(cuid())
+  code      String   @unique // public verification code, e.g. CSL-8F3K-2QPA
+  issuedAt  DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, programId])
+}
+
+// ───────────────────────── Attendance ─────────────────────────
+
+/// One live class (a workshop day, an FDP session). Students mark attendance by scanning a rotating QR.
+model ClassSession {
+  id        String   @id @default(cuid())
+  title     String
+  startsAt  DateTime @default(now())
+  open      Boolean  @default(false) // QR check-in accepted only while open
+  createdAt DateTime @default(now())
+
+  programId  String
+  program    Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  attendance Attendance[]
+
+  @@index([programId])
+}
+
+model Attendance {
+  id       String   @id @default(cuid())
+  markedAt DateTime @default(now())
+  method   String   @default("QR") // QR | MANUAL
+
+  sessionId String
+  session   ClassSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+}
+
+// ───────────────────────── Live quiz battle ─────────────────────────
+
+enum LiveStatus {
+  LOBBY // players joining
+  QUESTION // a question is open
+  REVEAL // showing the answer + leaderboard
+  ENDED
+}
+
+model LiveGame {
+  id                 String     @id @default(cuid())
+  pin                String     @unique
+  status             LiveStatus @default(LOBBY)
+  current            Int        @default(-1) // index into questionIds
+  /// question ids in play order
+  questionIds        Json       @default("[]")
+  secondsPerQuestion Int        @default(20)
+  questionStartedAt  DateTime?
+  createdAt          DateTime   @default(now())
+  endedAt            DateTime?
+
+  quizId  String
+  quiz    Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  hostId  String
+  host    User         @relation("LiveHost", fields: [hostId], references: [id], onDelete: Cascade)
+  players LivePlayer[]
+}
+
+model LivePlayer {
+  id       String   @id @default(cuid())
+  nickname String
+  score    Int      @default(0)
+  joinedAt DateTime @default(now())
+
+  gameId  String
+  game    LiveGame     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers LiveAnswer[]
+
+  @@unique([gameId, userId])
+}
+
+model LiveAnswer {
+  id         String   @id @default(cuid())
+  questionId String
+  /// option ids picked
+  optionIds  Json     @default("[]")
+  correct    Boolean  @default(false)
+  points     Int      @default(0)
+  answeredAt DateTime @default(now())
+
+  playerId String
+  player   LivePlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, questionId])
+}
