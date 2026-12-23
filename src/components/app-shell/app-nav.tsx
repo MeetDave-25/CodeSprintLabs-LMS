@@ -1,10 +1,10 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowLeft, Award, BarChart3, BookOpen, Building2, Compass, Layers, LayoutDashboard, Menu, PlusCircle, Radio, Settings2, Trophy, Users, X,
+  ArrowLeft, Award, BarChart3, BookOpen, Building2, Compass, Home, Layers, LayoutDashboard, LogIn, Menu, PlusCircle, Radio, Settings2, ShieldCheck, Trophy, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import { LogoMark } from "@/components/logo";
@@ -14,13 +14,30 @@ const ICONS = {
   dashboard: LayoutDashboard, courses: BookOpen, explore: Compass, live: Radio,
   leaderboard: Trophy, certificates: Award, admin: Settings2, college: BarChart3,
   programs: Layers, newProgram: PlusCircle, users: Users, colleges: Building2, back: ArrowLeft,
+  home: Home, verify: ShieldCheck, login: LogIn,
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: string };
 export type NavGroup = { title: string; items: NavItem[] };
 
+/** Inside a <Link>: shows that the tap registered while the next page loads (slow networks). */
+function LinkPending({ tab }: { tab?: boolean }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return tab ? (
+    <>
+      <span aria-hidden className="absolute inset-x-3 -top-px h-0.5 origin-left animate-[nav-progress_1.2s_ease-out_infinite] rounded-full bg-ink" />
+      <span aria-hidden className="absolute inset-0 grid place-items-center rounded-full bg-card/70">
+        <span className="size-3.5 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+      </span>
+    </>
+  ) : (
+    <span aria-hidden className="ml-auto size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70" />
+  );
+}
+
 function isActive(path: string, href: string) {
-  if (href === "/dashboard" || href === "/admin") return path === href;
+  if (href === "/" || href === "/dashboard" || href === "/admin") return path === href;
   if (href === "/admin/programs") return path.startsWith(href) && !path.startsWith("/admin/programs/new");
   if (href === "/courses") return path === "/courses" || path.startsWith("/learn/");
   return path === href || path.startsWith(`${href}/`);
@@ -29,6 +46,8 @@ function isActive(path: string, href: string) {
 /** Lesson and quiz screens are "focus mode": the sidebar shrinks to an icon rail. */
 const isFocus = (path: string) => path.startsWith("/learn/");
 const isAdmin = (path: string) => path === "/admin" || path.startsWith("/admin/");
+/** Inside a lesson or quiz the tab bar steps aside for the page's own bottom action bar. */
+const isPlayer = (path: string) => /^\/learn\/[^/]+\/(lesson|quiz)\//.test(path);
 
 /** Under /admin the sidebar shows the admin navigation instead of the learner one. */
 function useGroups(groups: NavGroup[], adminGroups?: NavGroup[]) {
@@ -64,6 +83,7 @@ function NavList({ groups, rail, onNavigate }: { groups: NavGroup[]; rail: boole
                   >
                     <Icon className={cn("size-[18px] shrink-0", active ? "text-lime" : "text-muted group-hover:text-ink")} />
                     {!rail && <span className="flex-1 truncate">{item.label}</span>}
+                    <LinkPending />
                     {!rail && item.badge && (
                       <span className={cn("rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold",
                         active ? "bg-lime text-ink" : "bg-paper-2 text-ink-soft")}>{item.badge}</span>
@@ -111,6 +131,58 @@ export function AppSidebar({ groups, adminGroups, footer, footerRail }: { groups
 
 type Tab = { href: string; label: string; icon: keyof typeof ICONS; primary?: boolean };
 
+/** Fixed bottom bar for phones; content pages add bottom padding for it (see layouts). */
+function TabBarShell({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <nav aria-label="Main"
+      className={cn("no-print fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur", className)}>
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">{children}</ul>
+    </nav>
+  );
+}
+
+function TabItem({ t, active }: { t: Tab; active: boolean }) {
+  const Icon = ICONS[t.icon];
+  if (t.primary) {
+    return (
+      <li className="flex justify-center">
+        <Link href={t.href} aria-label={t.label} className="-mt-6 flex flex-col items-center gap-1 text-[10px] font-semibold text-ink">
+          <span className="relative grid size-13 place-items-center overflow-hidden rounded-2xl bg-lime text-ink shadow-[0_6px_16px_-4px_rgba(5,5,5,0.35)] ring-4 ring-paper transition active:scale-95">
+            <Icon className="size-6" />
+            <LinkPending tab />
+          </span>
+          {t.label}
+        </Link>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <Link href={t.href} aria-current={active ? "page" : undefined}
+        className={cn("flex flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition active:scale-95", active ? "text-ink" : "text-muted")}>
+        <span className={cn("relative grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-ink text-lime")}>
+          <Icon className="size-[18px]" />
+          <LinkPending tab />
+        </span>
+        {t.label}
+      </Link>
+    </li>
+  );
+}
+
+/** Public pages on phones: same app-style bar, so the site feels like one app. */
+export function SiteTabBar({ signedIn }: { signedIn: boolean }) {
+  const path = usePathname();
+  const tabs: Tab[] = [
+    { href: "/", label: "Home", icon: "home" },
+    { href: "/programs", label: "Programs", icon: "explore" },
+    { href: "/play", label: "Live quiz", icon: "live", primary: true },
+    { href: "/verify", label: "Verify", icon: "verify" },
+    signedIn ? { href: "/dashboard", label: "My learning", icon: "dashboard" } : { href: "/login", label: "Sign in", icon: "login" },
+  ];
+  return <TabBarShell className="md:hidden">{tabs.map((t) => <TabItem key={t.href} t={t} active={isActive(path, t.href)} />)}</TabBarShell>;
+}
+
 function tabsFor(admin: boolean, adminGroups?: NavGroup[]): Tab[] {
   if (admin) {
     const canPeople = adminGroups?.some((g) => g.items.some((i) => i.href === "/admin/users"));
@@ -144,38 +216,9 @@ export function MobileNav({ groups, adminGroups, footer }: { groups: NavGroup[];
 
   return (
     <>
-      <nav aria-label="Main"
-        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <ul className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
-          {tabs.map((t) => {
-            const Icon = ICONS[t.icon];
-            const active = isActive(path, t.href);
-            if (t.primary) {
-              return (
-                <li key={t.href} className="flex justify-center">
-                  <Link href={t.href} aria-label={t.label}
-                    className="-mt-6 flex flex-col items-center gap-1 text-[10px] font-semibold text-ink">
-                    <span className="grid size-13 place-items-center rounded-2xl bg-lime text-ink shadow-[0_6px_16px_-4px_rgba(5,5,5,0.35)] ring-4 ring-paper transition active:scale-95">
-                      <Icon className="size-6" />
-                    </span>
-                    {t.label}
-                  </Link>
-                </li>
-              );
-            }
-            return (
-              <li key={t.href}>
-                <Link href={t.href} aria-current={active ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition active:scale-95",
-                    active ? "text-ink" : "text-muted")}>
-                  <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-ink text-lime")}>
-                    <Icon className="size-[18px]" />
-                  </span>
-                  {t.label}
-                </Link>
-              </li>
-            );
-          })}
+      {!isPlayer(path) && (
+        <TabBarShell className="lg:hidden">
+          {tabs.map((t) => <TabItem key={t.href} t={t} active={isActive(path, t.href)} />)}
           <li>
             <button type="button" onClick={() => setOpen(true)} aria-label="More" aria-expanded={open}
               className={cn("flex w-full flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition active:scale-95", open ? "text-ink" : "text-muted")}>
@@ -183,8 +226,8 @@ export function MobileNav({ groups, adminGroups, footer }: { groups: NavGroup[];
               More
             </button>
           </li>
-        </ul>
-      </nav>
+        </TabBarShell>
+      )}
 
       {open && createPortal(
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">

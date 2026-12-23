@@ -4,6 +4,7 @@ import { ArrowLeft, Lock, Unlock, Users } from "lucide-react";
 import { QR, useOrigin, usePoll } from "@/components/live-kit";
 import { LogoMark } from "@/components/logo";
 import { toggleSessionOpen } from "@/app/actions/attendance";
+import { FormButton } from "@/components/submit-button";
 
 type Feed = { open: boolean; token: string | null; count: number; enrolled: number; recent: { id: string; name: string }[] };
 
@@ -51,9 +52,9 @@ export function AttendanceProjector({ sessionId, title, program, backHref }: { s
           </div>
           <form action={async (fd) => { await toggleSessionOpen(fd); refresh(); }}>
             <input type="hidden" name="sessionId" value={sessionId} />
-            <button className={data?.open ? "btn-glass" : "btn-accent"}>
+            <FormButton className={data?.open ? "btn-glass" : "btn-accent"}>
               {data?.open ? <><Lock className="size-4" />Close check-in</> : <><Unlock className="size-4" />Open check-in</>}
-            </button>
+            </FormButton>
           </form>
         </div>
       </div>

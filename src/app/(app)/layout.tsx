@@ -9,6 +9,7 @@ import { Avatar } from "@/components/visuals";
 import { LogoMark } from "@/components/logo";
 import { ROLE_LABEL, cn } from "@/lib/utils";
 import { AppSidebar, MobileNav, type NavGroup } from "@/components/app-shell/app-nav";
+import { FormButton } from "@/components/submit-button";
 
 /** Logged-in learning app: sidebar + top bar, no marketing header/footer. */
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -27,11 +28,14 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   );
 }
 
-const engagementFor = cache((userId: string) => userEngagement(userId));
+const engagementFor = userEngagement; // already cached per request
 
-async function navGroups(user: CurrentUser): Promise<NavGroup[]> {
-  const enrolled = await db.enrollment.count({ where: { userId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } } });
-  const certs = await db.certificate.count({ where: { userId: user.id } });
+/** Sidebar and top bar both need these: cache() runs the queries once per request. */
+const navGroups = cache(async (user: CurrentUser): Promise<NavGroup[]> => {
+  const [enrolled, certs] = await Promise.all([
+    db.enrollment.count({ where: { userId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } } }),
+    db.certificate.count({ where: { userId: user.id } }),
+  ]);
   const groups: NavGroup[] = [
     {
       title: "Learn",
@@ -56,9 +60,9 @@ async function navGroups(user: CurrentUser): Promise<NavGroup[]> {
   ];
   if (manage.length) groups.push({ title: "Manage", items: manage });
   return groups;
-}
+});
 
-async function adminNavGroups(user: CurrentUser): Promise<NavGroup[] | undefined> {
+const adminNavGroups = cache(async (user: CurrentUser): Promise<NavGroup[] | undefined> => {
   if (!isStaff(user.role)) return undefined;
   const pending = await db.enrollment.count({
     where: { status: "PENDING", program: user.role === "ADMIN" ? {} : { instructorId: user.id } },
@@ -85,7 +89,7 @@ async function adminNavGroups(user: CurrentUser): Promise<NavGroup[] | undefined
   }
   groups.push({ title: "Switch", items: [{ href: "/dashboard", label: "Back to learning", icon: "back" }] });
   return groups;
-}
+});
 
 async function Sidebar() {
   const user = await requireUser();
@@ -105,9 +109,9 @@ function UserCard({ user, e }: { user: CurrentUser; e: Eng }) {
           <p className="truncate text-xs text-muted">{ROLE_LABEL[user.role]}</p>
         </div>
         <form action={logout}>
-          <button className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-bad-soft hover:text-bad" title="Sign out" aria-label="Sign out">
+          <FormButton className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-bad-soft hover:text-bad" title="Sign out" aria-label="Sign out">
             <LogOut className="size-4" />
-          </button>
+          </FormButton>
         </form>
       </div>
       <Link href="/leaderboard" className="mt-3 block">
@@ -128,9 +132,9 @@ function UserCardRail({ user }: { user: CurrentUser }) {
     <div className="flex flex-col items-center gap-2">
       <span title={user.name}><Avatar name={user.name} size="sm" /></span>
       <form action={logout}>
-        <button className="grid size-9 place-items-center rounded-lg text-muted hover:bg-bad-soft hover:text-bad" title="Sign out" aria-label="Sign out">
+        <FormButton className="grid size-9 place-items-center rounded-lg text-muted hover:bg-bad-soft hover:text-bad" title="Sign out" aria-label="Sign out">
           <LogOut className="size-4" />
-        </button>
+        </FormButton>
       </form>
     </div>
   );
@@ -138,7 +142,7 @@ function UserCardRail({ user }: { user: CurrentUser }) {
 
 async function Topbar() {
   const user = await getUser();
-  if (!user) return <TopbarSkeleton />;
+  if (!user) return <TopbarSkeleton />; // getUser() is cached, so this is the same object the sidebar got
   const [groups, adminGroups, e] = await Promise.all([navGroups(user), adminNavGroups(user), engagementFor(user.id)]);
   const streak = e.streak.current;
   return (

@@ -30,7 +30,7 @@ export default async function AdminPrograms() {
           action={{ href: "/admin/programs/new", label: "Create program" }} />
       ) : (
         <div className="card overflow-x-auto">
-          <table className="table">
+          <table className="table table-cards">
             <thead><tr><th>Program</th><th>Type</th><th>Content</th><th>Learners</th><th>Status</th><th /></tr></thead>
             <tbody>
               {programs.map((p) => (

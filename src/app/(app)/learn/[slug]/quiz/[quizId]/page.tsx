@@ -86,7 +86,7 @@ export default async function QuizIntro(props: PageProps<"/learn/[slug]/quiz/[qu
 
       {attempts.some((a) => a.submittedAt) && (
         <div className="card overflow-hidden">
-          <table className="table">
+          <table className="table table-cards">
             <thead><tr><th>Attempt</th><th>Date</th><th>Score</th><th>Result</th><th /></tr></thead>
             <tbody>
               {attempts.filter((a) => a.submittedAt).map((a, i, arr) => (

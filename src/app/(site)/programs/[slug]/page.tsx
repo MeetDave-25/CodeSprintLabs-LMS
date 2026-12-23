@@ -84,7 +84,7 @@ export default async function ProgramPage(props: PageProps<"/programs/[slug]">) 
           </div>
 
           <div className="md:pt-10">
-            <div className="card sticky top-24 p-6 text-ink shadow-[var(--shadow-lift)]">
+            <div id="join" className="card sticky top-24 scroll-mt-20 p-6 text-ink shadow-[var(--shadow-lift)]">
               <div className="mb-5 grid grid-cols-3 gap-2 text-center">
                 {[
                   { icon: Layers, v: lessonCount, l: "lessons" },
@@ -194,6 +194,24 @@ export default async function ProgramPage(props: PageProps<"/programs/[slug]">) 
           </aside>
         )}
       </div>
+      {/* Phones: the main action stays in thumb reach, just above the tab bar */}
+      <div className="no-print fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-black/10 bg-card/95 px-4 py-2.5 backdrop-blur md:hidden">
+        {enrollment && (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") ? (
+          <Link href={`/learn/${program.slug}`} className="btn-primary w-full justify-center">
+            {enrollment.status === "COMPLETED" ? "Review content" : "Continue learning"} <ArrowRight className="size-4" />
+          </Link>
+        ) : enrollment?.status === "PENDING" ? (
+          <p className="flex items-center justify-center gap-2 py-2 text-sm font-semibold text-warn"><Hourglass className="size-4" />Awaiting approval</p>
+        ) : user ? (
+          <a href="#join" className="btn-primary w-full justify-center">Join program <ArrowRight className="size-4" /></a>
+        ) : (
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <Link href={`/register?next=/programs/${program.slug}`} className="btn-primary justify-center">Create free account</Link>
+            <Link href={`/login?next=/programs/${program.slug}`} className="btn-ghost">Sign in</Link>
+          </div>
+        )}
+      </div>
+      <div className="h-16 md:hidden" aria-hidden />
     </>
   );
 }

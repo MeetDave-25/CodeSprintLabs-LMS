@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { loadLearning } from "@/lib/learn";
 import { db } from "@/lib/db";
 import { renderMarkdown } from "@/lib/markdown";
-import { embedUrl } from "@/lib/utils";
+import { cn, embedUrl } from "@/lib/utils";
 import { toggleLessonComplete } from "@/app/actions/learn";
 import { SubmitButton } from "@/components/submit-button";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ExternalLink, Undo2 } from "lucide-react";
@@ -76,23 +76,34 @@ export default async function LessonPage(props: PageProps<"/learn/[slug]/lesson/
       )}
 
 
-      <div className="card mt-8 flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2">
-          {prev && <Link href={`/learn/${slug}/lesson/${prev.id}`} className="btn-ghost"><ArrowLeft className="size-4" />Previous</Link>}
-          <Link href={nextHref} className="btn-ghost">{next ? "Next" : program.quizzes[0] ? "Go to quiz" : "Overview"}<ArrowRight className="size-4" /></Link>
-        </div>
-        {isCode && enrollment && <p className="text-sm text-muted">{done ? "Completed: you can keep improving your solution." : "Pass all tests to complete this challenge."}</p>}
-        {enrollment && !isCode && (
-          <form action={toggleLessonComplete}>
-            <input type="hidden" name="lessonId" value={lesson.id} />
-            <input type="hidden" name="next" value={nextHref} />
-            {done ? (
-              <SubmitButton className="btn-ghost" pendingText="Updating…"><Undo2 className="size-4" />Mark as not done</SubmitButton>
-            ) : (
-              <SubmitButton className="btn-accent" pendingText="Saving…"><CheckCircle2 className="size-4" />Mark complete & continue</SubmitButton>
+      {/* Phones: pinned to the bottom like an app's player controls. Tablet/desktop: a card under the lesson. */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-card/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mt-8 sm:card sm:p-4">
+        <div className="mx-auto flex max-w-lg items-center gap-2 sm:max-w-none">
+          {prev && (
+            <Link href={`/learn/${slug}/lesson/${prev.id}`} className="btn-ghost order-1 shrink-0 max-sm:px-3.5" aria-label="Previous lesson">
+              <ArrowLeft className="size-4" /><span className="hidden sm:inline">Previous</span>
+            </Link>
+          )}
+          <Link href={nextHref} className="btn-ghost order-3 shrink-0 max-sm:px-3.5 sm:order-2 sm:mr-auto"
+            aria-label={next ? "Next lesson" : program.quizzes[0] ? "Go to quiz" : "Course overview"}>
+            <span className={cn(enrollment && !isCode && "hidden sm:inline")}>{next ? "Next" : program.quizzes[0] ? "Go to quiz" : "Overview"}</span>
+            <ArrowRight className="size-4" />
+          </Link>
+          <div className="order-2 min-w-0 flex-1 sm:order-3 sm:flex-none">
+            {isCode && enrollment && <p className="truncate text-xs text-muted sm:text-sm">{done ? "Completed: you can keep improving your solution." : "Pass all tests to complete this challenge."}</p>}
+            {enrollment && !isCode && (
+              <form action={toggleLessonComplete}>
+                <input type="hidden" name="lessonId" value={lesson.id} />
+                <input type="hidden" name="next" value={nextHref} />
+                {done ? (
+                  <SubmitButton className="btn-ghost w-full justify-center sm:w-auto" pendingText="Updating…"><Undo2 className="size-4" />Mark as not done</SubmitButton>
+                ) : (
+                  <SubmitButton className="btn-accent w-full justify-center sm:w-auto" pendingText="Saving…"><CheckCircle2 className="size-4" />Mark complete<span className="hidden min-[400px]:inline">&nbsp;& continue</span></SubmitButton>
+                )}
+              </form>
             )}
-          </form>
-        )}
+          </div>
+        </div>
       </div>
     </article>
   );

@@ -61,7 +61,7 @@ export default async function CollegePage(props: PageProps<"/college">) {
         <>
           <h2 className="mb-3 text-xl font-bold tracking-[-0.02em]">By program</h2>
           <div className="card mb-10 overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead><tr><th>Program</th><th>Enrolled</th><th>Completed</th><th>Avg progress</th><th>Avg quiz</th><th>Attendance</th><th></th></tr></thead>
               <tbody>
                 {byProgram.map((p) => (
@@ -84,7 +84,7 @@ export default async function CollegePage(props: PageProps<"/college">) {
             {program && <Link href={`?${new URLSearchParams(user.role === "ADMIN" ? { id: collegeId } : {}).toString()}`} className="btn-ghost btn-sm">Show all programs</Link>}
           </div>
           <div className="card overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead><tr><th>Learner</th><th>Program</th><th>Progress</th><th>Quiz</th><th>Attendance</th><th>Status</th></tr></thead>
               <tbody>
                 {shown.map((r) => (

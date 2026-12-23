@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -44,7 +45,8 @@ function streaks(days: Set<string>, now = new Date()) {
 
 export type Badge = { id: string; label: string; description: string; earned: boolean };
 
-export async function userEngagement(userId: string) {
+/** Cached per request: the sidebar, top bar and pages share one result. */
+export const userEngagement = cache(async (userId: string) => {
   const [lessons, attempts, attendance, live, certificates] = await Promise.all([
     db.lessonProgress.findMany({ where: { userId }, select: { completedAt: true, lesson: { select: { type: true } } } }),
     db.quizAttempt.findMany({ where: { userId, submittedAt: { not: null } }, select: { quizId: true, percent: true, passed: true, submittedAt: true } }),
@@ -93,7 +95,7 @@ export async function userEngagement(userId: string) {
   ];
 
   return { xp, ...level(xp), streak, badges };
-}
+});
 
 /** XP earned in the last `days` days, ranked. Optionally limited to one college or one program. */
 export async function leaderboard({ days = 30, collegeId, programId, take = 10 }: { days?: number; collegeId?: string | null; programId?: string; take?: number }) {

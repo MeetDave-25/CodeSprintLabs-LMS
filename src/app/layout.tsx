@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { OfflineBanner, RegisterSW } from "@/components/pwa";
+import { TableLabels } from "@/components/table-labels";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <OfflineBanner />
         <RegisterSW />
+        <TableLabels />
       </body>
     </html>
   );

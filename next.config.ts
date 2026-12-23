@@ -3,10 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  partialPrefetching: true,
-  experimental: {
-    useOffline: true, // hold and retry navigations / form submits while the connection drops
-  },
+  // false: with true, every visible link made the server pre-render that page *with the user's data*
+  // (all its DB queries), and each request rendered twice. That made the site slow.
+  partialPrefetching: false,
   async headers() {
     return [
       {

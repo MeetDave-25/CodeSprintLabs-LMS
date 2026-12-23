@@ -1,0 +1,24 @@
+// Lists the DB queries one page makes. Usage: node scripts/perf-one.mjs <log> <path> <admin|student>
+import "dotenv/config";
+import fs from "node:fs";
+import pg from "pg";
+import { SignJWT } from "jose";
+const [LOG, path, as] = process.argv.slice(2);
+const u = new URL(process.env.DIRECT_URL || process.env.DATABASE_URL); u.searchParams.delete("sslmode");
+const c = new pg.Client({ connectionString: u.toString(), ssl: { rejectUnauthorized: false } });
+await c.connect();
+const email = as === "admin" ? "admin@codesprintlabs.com" : "student@example.com";
+const { rows: [r] } = await c.query(`select id, role, name from "User" where email=$1`, [email]);
+await c.end();
+const tok = await new SignJWT({ userId: r.id, role: r.role, name: r.name }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("1h").sign(new TextEncoder().encode(process.env.SESSION_SECRET));
+const n0 = fs.readFileSync(LOG, "utf8").split("\n").length;
+const t = performance.now();
+const res = await fetch((process.env.PERF_URL ?? "http://127.0.0.1:3005") + path, { headers: { cookie: "csl_session=" + tok } });
+await res.text();
+const ms = Math.round(performance.now() - t);
+await new Promise((ok) => setTimeout(ok, 2500));
+const q = fs.readFileSync(LOG, "utf8").split("\n").slice(n0 - 1).filter((l) => l.startsWith("[db]"));
+console.log(`${path}: ${res.status} in ${ms}ms, ${q.length} queries`);
+const short = q.map((l) => l.replace(/^\[db\] [\d.]+ms /, "").replace(/SELECT COUNT\(\*\).*?FROM "public"\."(\w+)".*/, "count $1").replace(/SELECT .*? FROM "public"\."(\w+)".*/, "select $1"));
+const freq = {}; for (const s of short) freq[s] = (freq[s] ?? 0) + 1;
+console.log(Object.entries(freq).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v}× ${k}`).join("\n"));

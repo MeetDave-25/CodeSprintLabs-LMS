@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui";
 import { LessonForm } from "./lesson-form";
 import { LessonIcon } from "@/components/visuals";
 import { Layers, Plus } from "lucide-react";
+import { FormButton } from "@/components/submit-button";
 
 export const metadata = { title: "Content" };
 
@@ -17,8 +18,8 @@ function MoveButtons({ id, action, first, last }: { id: string; action: (fd: For
         <form key={dir} action={action}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="dir" value={dir} />
-          <button className="rounded px-1.5 py-1 text-xs text-muted hover:bg-paper hover:text-ink disabled:opacity-30"
-            disabled={dir === "up" ? first : last} aria-label={`Move ${dir}`}>{dir === "up" ? "▲" : "▼"}</button>
+          <FormButton className="rounded px-1.5 py-1 text-xs text-muted hover:bg-paper hover:text-ink disabled:opacity-30"
+            disabled={dir === "up" ? first : last} aria-label={`Move ${dir}`}>{dir === "up" ? "▲" : "▼"}</FormButton>
         </form>
       ))}
     </div>

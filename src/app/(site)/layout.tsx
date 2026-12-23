@@ -5,7 +5,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
     <>
       <SiteHeader />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"><SiteFooter /></div>
     </>
   );
 }

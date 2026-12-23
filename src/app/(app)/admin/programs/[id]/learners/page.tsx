@@ -40,7 +40,7 @@ export default async function LearnersPage(props: PageProps<"/admin/programs/[id
               <SubmitButton className="btn-primary btn-sm" pendingText="Approving…">Approve all</SubmitButton>
             </form>
           </div>
-          <table className="table">
+          <table className="table table-cards">
             <tbody>
               {pending.map((r) => (
                 <tr key={r.enrollment.id}>
@@ -72,7 +72,7 @@ export default async function LearnersPage(props: PageProps<"/admin/programs/[id
                 body={program.published ? "Share the program link, or enroll people by email." : "Publish the program so learners can find and join it."} />
             </div>
           ) : (
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>Learner</th>

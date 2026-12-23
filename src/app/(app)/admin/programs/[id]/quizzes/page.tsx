@@ -23,7 +23,7 @@ export default async function QuizzesPage(props: PageProps<"/admin/programs/[id]
           <EmptyState title="No quizzes yet" body="Create a quiz on the right, then add questions one by one or paste them in bulk." />
         ) : (
           <div className="card overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead><tr><th>Quiz</th><th>Questions</th><th>Attempts</th><th>Avg</th><th>Pass rate</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 {quizzes.map((q) => {

@@ -50,7 +50,7 @@ export default async function UsersPage(props: PageProps<"/admin/users">) {
         <button className="btn-ghost">Filter</button>
       </form>
       <div className="card overflow-x-auto">
-        <table className="table">
+        <table className="table table-cards">
           <thead><tr><th>User</th><th>Institution</th><th>Joined</th><th>Programs</th><th>Role</th></tr></thead>
           <tbody>
             {users.map((u) => (
@@ -63,18 +63,18 @@ export default async function UsersPage(props: PageProps<"/admin/users">) {
                   {u.id === me.id ? (
                     <span className="badge-brand">{ROLE_LABEL[u.role]} (you)</span>
                   ) : (
-                    <form action={setUserRole} className="flex items-center gap-2">
+                    <form action={setUserRole} className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
                       <input type="hidden" name="id" value={u.id} />
-                      <select name="role" defaultValue={u.role} className="input w-auto py-1 text-xs" aria-label="Role">
+                      <select name="role" defaultValue={u.role} className="input min-w-0 py-2 text-xs sm:w-auto sm:py-1" aria-label="Role">
                         {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                       </select>
                       {colleges.length > 0 && (
-                        <select name="collegeId" defaultValue={u.collegeId ?? ""} className="input w-auto max-w-40 py-1 text-xs" aria-label="College">
+                        <select name="collegeId" defaultValue={u.collegeId ?? ""} className="input min-w-0 py-2 text-xs sm:w-auto sm:max-w-40 sm:py-1" aria-label="College">
                           <option value="">No college</option>
                           {colleges.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       )}
-                      <SubmitButton className="btn-ghost btn-sm" pendingText="…">Save</SubmitButton>
+                      <SubmitButton className="btn-ghost btn-sm col-span-2 justify-center" pendingText="Saving…">Save</SubmitButton>
                     </form>
                   )}
                 </td>

@@ -99,7 +99,7 @@ export default async function QuizEditor(props: PageProps<"/admin/programs/[id]/
         {quiz.attempts.length === 0 ? (
           <p className="p-5 text-sm text-muted">No submissions yet.</p>
         ) : (
-          <table className="table">
+          <table className="table table-cards">
             <thead><tr><th>Learner</th><th>Submitted</th><th>Score</th><th>Result</th></tr></thead>
             <tbody>
               {quiz.attempts.map((a) => (

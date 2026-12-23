@@ -24,3 +24,22 @@ export function SubmitButton({
     </button>
   );
 }
+
+/**
+ * For small icon/text buttons inside a server-action form: keeps its look, but dims, shows a
+ * spinner and blocks double taps while the action runs, so a slow network never feels like a dead button.
+ */
+export function FormButton({ children, className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" {...rest} disabled={pending || rest.disabled} aria-busy={pending || undefined}
+      className={cn("relative", pending && "cursor-wait opacity-60", className)}>
+      {children}
+      {pending && (
+        <span className="absolute inset-0 grid place-items-center" aria-hidden>
+          <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        </span>
+      )}
+    </button>
+  );
+}

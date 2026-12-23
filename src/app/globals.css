@@ -105,6 +105,16 @@ body {
   @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
 }
 
+/* Phones: a swipeable row of cards (app-style). From sm up it becomes a normal grid: add sm:grid-cols-* */
+@utility snap-row {
+  @apply -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:snap-none sm:overflow-visible sm:px-0 sm:pb-0;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility snap-item {
+  @apply w-[80%] max-w-xs shrink-0 snap-start sm:w-auto sm:max-w-none;
+}
+
 /* page container inside the logged-in app shell */
 @utility app-page {
   @apply mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
@@ -238,6 +248,23 @@ body {
   .table tbody tr { @apply transition-colors hover:bg-paper/60; }
   .table tr:last-child td { @apply border-b-0; }
 
+  /* Phones: rows of a .table-cards table become cards. Labels come from the column headers
+     (copied into data-label by <TableLabels />). The first cell is the card title. */
+  @media (max-width: 639px) {
+    .table-cards thead { display: none; }
+    .table-cards, .table-cards tbody { display: block; width: 100%; }
+    .table-cards tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem 1rem; padding: 1rem; border-bottom: 1px solid var(--color-line); }
+    .table-cards tbody tr:last-child { border-bottom: 0; }
+    .table-cards td { display: block; padding: 0; border: 0 !important; min-width: 0; text-align: left !important; }
+    .table-cards td:first-child { grid-column: 1 / -1; }
+    .table-cards td:has(form, select, button, .btn-ghost, .btn-primary) { grid-column: 1 / -1; }
+    .table-cards td:not(:first-child)[data-label]::before {
+      content: attr(data-label); display: block; margin-bottom: 0.125rem;
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-muted);
+    }
+    .table-cards td:empty, .table-cards td[data-label=""]::before { display: none; }
+  }
+
   .prose-notes h2 { @apply mt-6 text-xl font-bold tracking-tight text-ink; }
   .prose-notes h3 { @apply mt-4 text-lg font-semibold text-ink; }
   .prose-notes ul { @apply list-disc space-y-1 pl-6 marker:text-ink; }
@@ -263,6 +290,11 @@ a, button, summary, label, select { touch-action: manipulation; }
 /* iOS Safari zooms into any field under 16px: keep them at 16px on phones */
 @media (max-width: 639px) {
   input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+}
+
+@keyframes nav-progress {
+  from { transform: scaleX(0); opacity: 1; }
+  to { transform: scaleX(1); opacity: 0.2; }
 }
 
 @keyframes bar-grow {

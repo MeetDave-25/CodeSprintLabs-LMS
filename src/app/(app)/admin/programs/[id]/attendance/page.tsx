@@ -6,6 +6,7 @@ import { createSession, deleteSession, setMinAttendance, toggleAttendance, toggl
 import { SubmitButton } from "@/components/submit-button";
 import { EmptyState } from "@/components/ui";
 import { cn, formatDate } from "@/lib/utils";
+import { FormButton } from "@/components/submit-button";
 
 export const metadata = { title: "Attendance" };
 
@@ -103,11 +104,11 @@ export default async function AttendancePage(props: PageProps<"/admin/programs/[
                         <form action={toggleAttendance}>
                           <input type="hidden" name="sessionId" value={sessions[i].id} />
                           <input type="hidden" name="userId" value={r.user.id} />
-                          <button title={c ? (c === "MANUAL" ? "Marked by staff. Click to remove" : "Checked in by QR. Click to remove") : "Absent. Click to mark present"}
+                          <FormButton title={c ? (c === "MANUAL" ? "Marked by staff. Click to remove" : "Checked in by QR. Click to remove") : "Absent. Click to mark present"}
                             className={cn("mx-auto grid size-7 place-items-center rounded-full border transition",
                               c ? (c === "MANUAL" ? "border-ink bg-card text-ink" : "border-ink bg-ink text-lime") : "border-dashed border-black/25 text-transparent hover:text-muted")}>
                             <Check className="size-3.5" strokeWidth={3} />
-                          </button>
+                          </FormButton>
                         </form>
                       </td>
                     ))}

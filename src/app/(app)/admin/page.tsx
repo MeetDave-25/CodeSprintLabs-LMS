@@ -139,7 +139,7 @@ export default async function AdminHome() {
             <div className="p-5"><EmptyState title="No programs yet" body="Create your first workshop, FDP or course." action={{ href: "/admin/programs/new", label: "Create program" }} /></div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table min-w-[640px]">
+              <table className="table table-cards sm:min-w-[640px]">
                 <thead><tr><th>Program</th><th>Status</th><th>Content</th><th>Learners</th><th className="w-44">Completion</th></tr></thead>
                 <tbody>
                   {table.slice(0, 8).map((p) => {
