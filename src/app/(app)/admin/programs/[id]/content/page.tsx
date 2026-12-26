@@ -18,7 +18,7 @@ function MoveButtons({ id, action, first, last }: { id: string; action: (fd: For
         <form key={dir} action={action}>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="dir" value={dir} />
-          <FormButton className="rounded px-1.5 py-1 text-xs text-muted hover:bg-paper hover:text-ink disabled:opacity-30"
+          <FormButton className="grid size-9 place-items-center rounded-lg text-xs text-muted hover:bg-paper hover:text-ink disabled:opacity-30"
             disabled={dir === "up" ? first : last} aria-label={`Move ${dir}`}>{dir === "up" ? "▲" : "▼"}</FormButton>
         </form>
       ))}
@@ -47,20 +47,24 @@ export default async function ContentPage(props: PageProps<"/admin/programs/[id]
       )}
 
       {modules.map((m, mi) => (
-        <section key={m.id} className="card">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-3">
-            <span className="grid size-8 place-items-center rounded-lg bg-ink font-mono text-xs font-bold text-lime">{String(mi + 1).padStart(2, "0")}</span>
-            <form action={renameModule} className="flex flex-1 items-center gap-2">
-              <input type="hidden" name="id" value={m.id} />
-              <input name="title" defaultValue={m.title} aria-label="Module title"
-                className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 font-semibold hover:border-line focus:border-ink focus:bg-card focus:outline-none" />
-              <SubmitButton className="btn-ghost btn-sm" pendingText="…">Rename</SubmitButton>
-            </form>
-            <MoveButtons id={m.id} action={moveModule} first={mi === 0} last={mi === modules.length - 1} />
-            <form action={deleteModule}>
-              <input type="hidden" name="id" value={m.id} />
-              <SubmitButton className="btn-danger btn-sm" pendingText="…" confirm={`Delete module "${m.title}" and its ${m.lessons.length} lessons?`}>Delete</SubmitButton>
-            </form>
+        <section key={m.id} className="card overflow-hidden">
+          <div className="space-y-2 border-b border-line bg-paper px-3 py-3 sm:flex sm:items-center sm:gap-2 sm:space-y-0 sm:px-4">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink font-mono text-xs font-bold text-lime">{String(mi + 1).padStart(2, "0")}</span>
+              <form action={renameModule} className="flex min-w-0 flex-1 items-center gap-2">
+                <input type="hidden" name="id" value={m.id} />
+                <input name="title" defaultValue={m.title} aria-label="Module title"
+                  className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 font-semibold hover:border-line focus:border-ink focus:bg-card focus:outline-none" />
+                <SubmitButton className="btn-ghost btn-sm shrink-0" pendingText="…">Rename</SubmitButton>
+              </form>
+            </div>
+            <div className="flex items-center justify-end gap-1">
+              <MoveButtons id={m.id} action={moveModule} first={mi === 0} last={mi === modules.length - 1} />
+              <form action={deleteModule}>
+                <input type="hidden" name="id" value={m.id} />
+                <SubmitButton className="btn-danger btn-sm" pendingText="…" confirm={`Delete module "${m.title}" and its ${m.lessons.length} lessons?`}>Delete</SubmitButton>
+              </form>
+            </div>
           </div>
 
           <ul className="divide-y divide-line">

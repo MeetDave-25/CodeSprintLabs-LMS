@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, BarChart3, CheckCircle2, ClipboardCheck, MonitorPlay } from "lucide-react";
+import { ArrowLeft, Award, BarChart3, CheckCircle2, ClipboardCheck, MonitorPlay } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 const POINTS = [
@@ -36,10 +36,15 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           ← Back to <Link href="https://codesprintlabs.com" className="underline hover:text-lime">codesprintlabs.com</Link>
         </p>
       </aside>
-      <main className="relative flex items-center justify-center p-6 sm:p-10">
-                <div className="relative w-full max-w-md animate-fade-up">
-          <div className="mb-8 lg:hidden"><Logo /></div>
-          <div className="card p-6 shadow-[var(--shadow-lift)] sm:p-8">{children}</div>
+      <main className="relative flex flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:items-center sm:justify-center sm:p-10">
+        <div className="mb-8 flex items-center justify-between sm:hidden">
+          <Link href="/" aria-label="Back to home" className="grid size-10 place-items-center rounded-full border border-line bg-card"><ArrowLeft className="size-4" /></Link>
+          <Logo />
+          <span className="size-10" aria-hidden />
+        </div>
+        <div className="relative w-full max-w-md animate-fade-up">
+          <div className="mb-8 hidden sm:block lg:hidden"><Logo /></div>
+          <div className="sm:card sm:p-8 sm:shadow-[var(--shadow-lift)]">{children}</div>
         </div>
       </main>
     </div>

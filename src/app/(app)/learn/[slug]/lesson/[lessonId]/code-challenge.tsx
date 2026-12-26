@@ -84,7 +84,7 @@ export function CodeChallenge({ lessonId, language, starter, tests, saved, done,
             className="min-h-64 flex-1 resize-none bg-transparent py-3 pr-4 text-[#f5f4ef] caret-lime outline-none"
             style={{ height: `${Math.max(16, lines + 2) * 1.5}rem` }} />
         </div>
-        <p className="border-t border-white/10 px-4 py-2 font-mono text-[10px] tracking-wider text-[#f5f4ef]/35 uppercase">Ctrl + Enter to run · Tab to indent</p>
+        <p className="border-t border-white/10 px-4 py-2 font-mono text-[10px] tracking-wider text-[#f5f4ef]/35 uppercase"><span className="sm:hidden">Tap Run to test your code</span><span className="hidden sm:inline">Ctrl + Enter to run · Tab to indent</span></p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">

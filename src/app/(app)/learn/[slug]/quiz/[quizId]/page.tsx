@@ -69,11 +69,11 @@ export default async function QuizIntro(props: PageProps<"/learn/[slug]/quiz/[qu
           ) : quiz._count.questions === 0 ? (
             <p className="text-sm text-muted">This quiz has no questions yet.</p>
           ) : open ? (
-            <Link href={`/learn/${slug}/quiz/${quiz.id}/attempt/${open.id}`} className="btn-primary btn-lg"><PlayCircle className="size-4" />Resume attempt</Link>
+            <Link href={`/learn/${slug}/quiz/${quiz.id}/attempt/${open.id}`} className="btn-primary btn-lg w-full sm:w-auto"><PlayCircle className="size-4" />Resume attempt</Link>
           ) : left > 0 ? (
-            <form action={startAttempt}>
+            <form action={startAttempt} className="w-full sm:w-auto">
               <input type="hidden" name="quizId" value={quiz.id} />
-              <SubmitButton className="btn-primary btn-lg" pendingText="Starting…">{used === 0 ? <><PlayCircle className="size-4" />Start quiz</> : <><RotateCcw className="size-4" />Try again</>}</SubmitButton>
+              <SubmitButton className="btn-primary btn-lg w-full sm:w-auto" pendingText="Starting…">{used === 0 ? <><PlayCircle className="size-4" />Start quiz</> : <><RotateCcw className="size-4" />Try again</>}</SubmitButton>
             </form>
           ) : (
             <p className="text-sm font-medium text-ink-soft">You have used all attempts for this quiz.</p>

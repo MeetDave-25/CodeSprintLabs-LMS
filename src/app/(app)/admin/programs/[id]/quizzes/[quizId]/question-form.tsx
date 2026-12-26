@@ -97,7 +97,7 @@ export function QuestionForm({ quizId, question }: { quizId: string; question?: 
       </div>
       <FormError message={state?.error} />
       <FormSuccess message={state?.message} />
-      <button className="btn-primary btn-sm" disabled={pending}>{pending ? "Saving…" : question ? "Update question" : "Add question"}</button>
+      <button className="btn-primary w-full sm:w-auto sm:btn-sm" disabled={pending}>{pending ? "Saving…" : question ? "Update question" : "Add question"}</button>
     </form>
   );
 }

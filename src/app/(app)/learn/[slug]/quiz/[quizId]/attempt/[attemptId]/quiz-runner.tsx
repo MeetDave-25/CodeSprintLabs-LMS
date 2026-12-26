@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { saveAnswers, submitAttempt } from "@/app/actions/learn";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Check, CloudCheck, Loader2, Send, Timer } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CloudAlert, CloudCheck, Loader2, Send, Timer } from "lucide-react";
 
 type RunnerQuestion = {
   id: string;
@@ -35,16 +36,34 @@ export function QuizRunner({
   const [answers, setAnswers] = useState(initialAnswers);
   const [current, setCurrent] = useState(0);
   const [left, setLeft] = useState<number | null>(initialMsLeft);
-  const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
+  const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const [submitting, startSubmit] = useTransition();
   const answersRef = useRef(answers);
   const submitted = useRef(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+
+  /** Show a question from its start, with its number in view in the swipeable row. */
+  const go = (i: number) => {
+    setCurrent(i);
+    top.current?.scrollIntoView({ block: "start" });
+    const pill = strip.current?.children[i] as HTMLElement | undefined;
+    if (strip.current && pill) strip.current.scrollLeft = pill.offsetLeft - strip.current.clientWidth / 2 + pill.offsetWidth / 2;
+  };
 
   const submit = () => {
     if (submitted.current) return;
     submitted.current = true;
+    setSubmitFailed(false);
     startSubmit(async () => {
-      await submitAttempt(attemptId, answersRef.current);
+      try {
+        await submitAttempt(attemptId, answersRef.current);
+      } catch (e) {
+        unstable_rethrow(e); // the redirect to the results page
+        submitted.current = false; // let the learner press Submit again
+        setSubmitFailed(true);
+      }
     });
   };
 
@@ -69,11 +88,21 @@ export function QuizRunner({
     answersRef.current = answers;
     if (submitted.current) return;
     setSaving("saving");
-    const t = setTimeout(async () => {
-      await saveAnswers(attemptId, answers);
-      setSaving("saved");
-    }, 700);
-    return () => clearTimeout(t);
+    let stopped = false;
+    let t: ReturnType<typeof setTimeout>;
+    const save = async () => {
+      try {
+        const { ok } = await saveAnswers(attemptId, answers);
+        if (!stopped) setSaving(ok ? "saved" : "failed");
+      } catch (e) {
+        unstable_rethrow(e);
+        if (stopped || submitted.current) return;
+        setSaving("failed");
+        t = setTimeout(save, 4000); // connection problem: keep trying
+      }
+    };
+    t = setTimeout(save, 700);
+    return () => { stopped = true; clearTimeout(t); };
   }, [answers, attemptId]);
 
   const pick = (q: RunnerQuestion, optionId: string) => {
@@ -91,18 +120,18 @@ export function QuizRunner({
   const low = left !== null && left < 60_000;
 
   return (
-    <div>
-      <div className="card sticky top-20 z-10 mb-5 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <div>
-            <p className="font-semibold">{title}</p>
-            <p className="flex items-center gap-1.5 text-xs text-muted">
+    <div ref={top} className="scroll-mt-[calc(3.75rem+env(safe-area-inset-top))] sm:scroll-mt-20">
+      <div className="card sticky top-[calc(3.75rem+env(safe-area-inset-top))] z-10 mb-4 sm:top-20 sm:mb-5 overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{title}</p>
+            <p className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted">
               {answered}/{questions.length} answered ·
-              {saving === "saving" ? <><Loader2 className="size-3 animate-spin" />saving</> : saving === "saved" ? <><CloudCheck className="size-3.5 text-ok" />saved</> : null}
+              {saving === "saving" ? <><Loader2 className="size-3 animate-spin" />saving</> : saving === "saved" ? <><CloudCheck className="size-3.5 text-ok" />saved</> : saving === "failed" ? <span className="flex items-center gap-1 text-bad"><CloudAlert className="size-3.5" />not saved</span> : null}
             </p>
           </div>
           {left !== null && (
-            <p className={cn("flex items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-lg font-bold", low ? "animate-pulse bg-bad-soft text-bad" : "bg-ink text-lime")}>
+            <p className={cn("flex shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-lg font-bold", low ? "animate-pulse bg-bad-soft text-bad" : "bg-ink text-lime")}>
               <Timer className="size-4" />{fmt(left)}
             </p>
           )}
@@ -110,10 +139,10 @@ export function QuizRunner({
         <div className="h-1 bg-line"><div className="h-full bg-lime transition-all" style={{ width: `${(answered / Math.max(1, questions.length)) * 100}%` }} /></div>
       </div>
 
-      <div className="mb-5 flex flex-wrap gap-1.5">
+      <div ref={strip} className="relative -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:mb-5 sm:flex-wrap sm:overflow-visible sm:px-0">
         {questions.map((qq, i) => (
-          <button key={qq.id} onClick={() => setCurrent(i)} aria-label={`Question ${i + 1}`}
-            className={cn("size-10 rounded-full border font-mono text-sm font-semibold transition",
+          <button key={qq.id} onClick={() => go(i)} aria-label={`Question ${i + 1}`}
+            className={cn("size-10 shrink-0 rounded-full border font-mono text-sm font-semibold transition",
               i === current ? "border-ink bg-ink text-lime"
                 : answers[qq.id]?.length ? "border-ink/30 bg-lime text-ink" : "border-black/15 bg-card text-ink-soft")}>
             {i + 1}
@@ -122,7 +151,7 @@ export function QuizRunner({
       </div>
 
       {q && (
-        <div key={q.id} className="card animate-fade-up p-6 sm:p-8">
+        <div key={q.id} className="card animate-fade-up p-5 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div><p className="mb-1 font-mono text-[11px] tracking-[0.14em] text-muted">QUESTION {current + 1} OF {questions.length}</p><p className="text-lg font-semibold sm:text-xl">{q.text}</p></div>
             <span className="badge-muted shrink-0">{q.points} pt{q.points > 1 ? "s" : ""}</span>
@@ -146,23 +175,33 @@ export function QuizRunner({
               );
             })}
           </div>
-          <div className="mt-6 flex items-center justify-between">
-            <button className="btn-ghost" disabled={current === 0} onClick={() => setCurrent((c) => c - 1)}><ArrowLeft className="size-4" />Previous</button>
-            {current < questions.length - 1 ? (
-              <button className="btn-primary" onClick={() => setCurrent((c) => c + 1)}>Next<ArrowRight className="size-4" /></button>
-            ) : (
-              <button className="btn-accent" disabled={submitting}
-                onClick={() => {
-                  const missing = questions.length - answered;
-                  if (missing > 0 && !confirm(`You have ${missing} unanswered question(s). Submit anyway?`)) return;
-                  submit();
-                }}>
-                {submitting ? <><Loader2 className="size-4 animate-spin" />Submitting…</> : <><Send className="size-4" />Submit quiz</>}
-              </button>
-            )}
-          </div>
         </div>
       )}
+      {/* outside the card: its animation would pin this bar to the card instead of the screen */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-card/95 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mt-5 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        {submitFailed && (
+          <div role="alert" className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-bad-soft px-4 py-3 text-sm font-medium text-bad">
+            <p>Your quiz wasn’t submitted. Check your connection and try again.</p>
+            <button type="button" className="btn-primary btn-sm" onClick={submit}>Submit again</button>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <button className="btn-ghost" disabled={current === 0} onClick={() => go(current - 1)}><ArrowLeft className="size-4" /><span className="max-[399px]:sr-only">Previous</span></button>
+          {current < questions.length - 1 ? (
+            <button className="btn-primary flex-1 sm:flex-none" onClick={() => go(current + 1)}>Next<ArrowRight className="size-4" /></button>
+          ) : (
+            <button className="btn-accent flex-1 sm:flex-none" disabled={submitting}
+              onClick={() => {
+                const missing = questions.length - answered;
+                if (missing > 0 && !confirm(`You have ${missing} unanswered question(s). Submit anyway?`)) return;
+                submit();
+              }}>
+              {submitting ? <><Loader2 className="size-4 animate-spin" />Submitting…</> : <><Send className="size-4" />Submit quiz</>}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="h-20 sm:hidden" aria-hidden />
     </div>
   );
 }

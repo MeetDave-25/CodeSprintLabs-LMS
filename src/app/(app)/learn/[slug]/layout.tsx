@@ -59,7 +59,8 @@ export default async function LearnLayout(props: LayoutProps<"/learn/[slug]">) {
             </div>
           </div>
         </aside>
-        <div className="min-w-0 animate-fade-up">{props.children}</div>
+        {/* fade-in, not fade-up: lesson and quiz pages pin their action bar to the screen */}
+        <div className="min-w-0 animate-fade-in">{props.children}</div>
       </div>
     </div>
   );
