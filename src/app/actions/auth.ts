@@ -4,6 +4,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSession, deleteSession } from "@/lib/session";
+import { needsPassword, readSetupToken } from "@/lib/bridge";
 
 export type AuthState = { error?: string; fields?: Record<string, string> } | undefined;
 
@@ -32,6 +33,9 @@ export async function register(_: AuthState, formData: FormData): Promise<AuthSt
   const college = collegeId ? await db.college.findUnique({ where: { id: collegeId } }) : null;
 
   const exists = await db.user.findUnique({ where: { email } });
+  if (exists && needsPassword(exists.passwordHash)) {
+    return { error: "Your account is ready. Open the link we sent you to set your password.", fields: raw };
+  }
   if (exists) return { error: "An account with this email already exists. Sign in instead.", fields: raw };
 
   // The very first account becomes the admin, so a fresh install can be set up.
@@ -63,6 +67,26 @@ export async function login(_: AuthState, formData: FormData): Promise<AuthState
   if (next === "/dashboard" && (user.role === "ADMIN" || user.role === "INSTRUCTOR")) redirect("/admin");
   if (next === "/dashboard" && user.role === "COORDINATOR") redirect("/college");
   redirect(next);
+}
+
+/** First password for an account the main website created (one-time link, see lib/bridge). */
+export async function setPassword(_: AuthState, formData: FormData): Promise<AuthState> {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password !== String(formData.get("confirm") ?? "")) return { error: "The two passwords are not the same." };
+
+  const link = await readSetupToken(String(formData.get("token") ?? ""));
+  const user = link ? await db.user.findUnique({ where: { id: link.userId } }) : null;
+  const expired = { error: "This link doesn't work any more. Ask the CodeSprint Labs team for a new one." };
+  if (!link || !user || !link.matches(user.passwordHash)) return expired;
+  // Matching on the old value keeps the link one-time even if it is submitted twice at once.
+  const { count } = await db.user.updateMany({
+    where: { id: user.id, passwordHash: user.passwordHash },
+    data: { passwordHash: await bcrypt.hash(password, 10) },
+  });
+  if (count !== 1) return expired;
+  await createSession({ userId: user.id, role: user.role, name: user.name });
+  redirect(link.slug ? `/learn/${encodeURIComponent(link.slug)}` : "/dashboard");
 }
 
 export async function logout() {
